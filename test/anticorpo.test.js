@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { loadVaccines, vaccineProblems } from '../src/catalog.js';
-import { exitCode, runAll } from '../src/engine.js';
+import { compare, exitCode, runAll } from '../src/engine.js';
 import { labMap, labNames } from '../src/lab.js';
 import { checkTarget, fill, fillPath, mapProblems, pick } from '../src/map.js';
 
@@ -40,6 +40,15 @@ test('slots keep types, filters convert and paths are escaped', () => {
   assert.equal(pick({ a: [{ b: 345 }] }, '$.a.0.b|from_cents'), 3.45);
   assert.equal(pick({ a: [1, 2] }, '$.a.length'), 2);
   assert.equal(pick({}, '$.constructor'), undefined);
+});
+
+test('amounts written as text compare by value, other text does not', () => {
+  assert.ok(compare('10', 'equals', '10.00'));
+  assert.ok(compare('3.45', 'equals', 3.45));
+  assert.ok(!compare('3.4499999999999997', 'equals', 3.45));
+  assert.ok(compare('007', 'differs', '7'));
+  assert.ok(compare('paid', 'differs', 'pending'));
+  assert.throws(() => compare('paid', 'atMost', 3));
 });
 
 test('only this computer is allowed, unless the exact host is given', () => {

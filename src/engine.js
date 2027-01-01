@@ -49,8 +49,12 @@ function read(value, memory, run) {
   return x;
 }
 
-function compare(a, op, b) {
-  const numeric = typeof a === 'number' || typeof b === 'number' || op === 'atMost' || op === 'atLeast';
+const decimal = (v) => typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v);
+
+export function compare(a, op, b) {
+  // Money as text: "10" and "10.00" are the same amount.
+  const amounts = decimal(a) && decimal(b) && (a + b).includes('.');
+  const numeric = amounts || typeof a === 'number' || typeof b === 'number' || op === 'atMost' || op === 'atLeast';
   if (numeric) {
     const [x, y] = [a, b].map((v) => (typeof v === 'string' && !v.trim() ? NaN : Number(v)));
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Inconclusive(`expected numbers, got ${short(a)} and ${short(b)}`);
