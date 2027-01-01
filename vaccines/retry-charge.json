@@ -1,0 +1,22 @@
+{
+  "id": "retry-charge",
+  "title": "A retry charges the customer twice",
+  "story": "The charge works but the answer is lost on the way. The client tries again with the same key and the customer pays twice.",
+  "cwe": [
+    "CWE-837"
+  ],
+  "crossReacts": [
+    "double-click-charge"
+  ],
+  "fix": "Store the idempotency key with the charge, under a unique constraint, and answer a repeated key with the first result.",
+  "steps": [
+    {"do":"product.create","with":{"price":10,"stock":5},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":1},"save":"order"},
+    {"do":"payment.create","with":{"order":"$order.order","amount":"$order.total","key":"key-${run}"},"save":"first"},
+    {"do":"payment.count","with":{"order":"$order.order"},"save":"before"},
+    {"require":["$before.count","equals",1],"because":"a normal charge should be counted once"},
+    {"do":"payment.create","with":{"order":"$order.order","amount":"$order.total","key":"key-${run}"},"mayFail":true,"save":"retry"},
+    {"do":"payment.count","with":{"order":"$order.order"},"save":"after"},
+    {"expect":["$after.count","equals",1],"because":"the retry created another charge"}
+  ]
+}

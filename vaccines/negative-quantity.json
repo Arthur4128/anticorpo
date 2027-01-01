@@ -1,0 +1,18 @@
+{
+  "id": "negative-quantity",
+  "title": "An order for minus three units is accepted",
+  "story": "The screen does not allow it, but the API does. Stock goes up and the total goes down.",
+  "cwe": [
+    "CWE-1284"
+  ],
+  "fix": "Validate on the server that the quantity is a whole number of at least 1, and add a CHECK constraint.",
+  "steps": [
+    {"do":"product.create","with":{"price":10,"stock":5},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":1},"save":"normal"},
+    {"do":"product.read","with":{"product":"$product.product"},"save":"before"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":-3},"mayFail":true,"save":"attack"},
+    {"do":"product.read","with":{"product":"$product.product"},"save":"after"},
+    {"expect":["$attack.ok","equals",0],"because":"an order for -3 units was accepted"},
+    {"expect":["$after.stock","atMost","$before.stock"],"because":"the order created stock out of nothing"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "cents-drift",
+  "title": "The total is off by a fraction of a cent",
+  "story": "1.15 times 3 is 3.45, except in floating point. Totals stop matching the payment provider.",
+  "cwe": [
+    "CWE-1339"
+  ],
+  "fix": "Keep money as whole cents or as a decimal type, never as a binary float.",
+  "steps": [
+    {"do":"product.create","with":{"price":1.15,"stock":5},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":3},"save":"order"},
+    {"expect":["$order.total","equals",3.45],"because":"3 units at 1.15 should cost exactly 3.45"}
+  ]
+}

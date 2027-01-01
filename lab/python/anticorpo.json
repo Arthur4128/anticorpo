@@ -1,0 +1,24 @@
+{
+  "target": "http://127.0.0.1:4102",
+  "confirmed": true,
+  "headers": {},
+  "roles": {
+    "product.create": {"method":"POST","path":"/api/product/new","body":{"unit_price":"{price|string}","stock":"{stock}"},"returns":{"product":"$.data.id"}},
+    "product.read": {"method":"POST","path":"/api/product/get","body":{"id":"{product}"},"returns":{"stock":"$.data.stock"}},
+    "order.create": {"method":"POST","path":"/api/order/new","body":{"product_id":"{product}","qty":"{quantity}"},"returns":{"order":"$.data.id","total":"$.data.total_cents|from_cents"}},
+    "order.read": {"method":"POST","path":"/api/order/get","body":{"id":"{order}"},"returns":{"status":"$.data.state"}},
+    "order.cancel": {"method":"POST","path":"/api/order/cancel","body":{"id":"{order}"}},
+    "payment.create": {"method":"POST","path":"/api/charge/new","body":{"order_id":"{order}","amount_cents":"{amount|cents}","idempotency_key":"{key}"},"returns":{"payment":"$.data.id"}},
+    "payment.count": {"method":"POST","path":"/api/order/get","body":{"id":"{order}"},"returns":{"count":"$.data.charges.length"}},
+    "payment.refund": {"method":"POST","path":"/api/charge/refund","body":{"id":"{payment}","amount_cents":"{amount|cents}"}},
+    "payment.read": {"method":"POST","path":"/api/charge/get","body":{"id":"{payment}"},"returns":{"refunded":"$.data.refunded|from_cents"}},
+    "event.paid": {"method":"POST","path":"/api/hook","body":{"type":"charge.succeeded","event_id":"{event}","order_id":"{order}","created":"{at|unix}"}},
+    "event.pending": {"method":"POST","path":"/api/hook","body":{"type":"charge.pending","event_id":"{event}","order_id":"{order}","created":"{at|unix}"}},
+    "account.create": {"method":"POST","path":"/api/account/new","body":{"email":"{email}"},"returns":{"account":"$.data.id"}},
+    "wallet.read": {"method":"POST","path":"/api/account/get","body":{"id":"{account}"},"returns":{"balance":"$.data.balance|from_cents"}},
+    "wallet.deposit": {"method":"POST","path":"/api/hook","body":{"type":"deposit","event_id":"{event}","account_id":"{account}","amount_cents":"{amount|cents}"}},
+    "wallet.transfer": {"method":"POST","path":"/api/transfer","body":{"from":"{from}","to":"{to}","cents":"{amount|cents}"}},
+    "coupon.create": {"method":"POST","path":"/api/coupon/new","body":{"max_uses":"{uses}"},"returns":{"coupon":"$.data.code"}},
+    "coupon.redeem": {"method":"POST","path":"/api/coupon/use","body":{"code":"{coupon}"}}
+  }
+}

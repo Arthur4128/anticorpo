@@ -1,0 +1,14 @@
+{
+  "id": "email-case",
+  "title": "One person gets two accounts by typing a capital letter",
+  "story": "Ana@ and ana@ become two accounts. Later she signs in to the empty one and thinks her data is gone.",
+  "cwe": [
+    "CWE-178"
+  ],
+  "fix": "Normalize the address before saving and comparing, with a unique index on the normalized value.",
+  "steps": [
+    {"do":"account.create","each":[{"email":"ana-${run}@example.test"},{"email":"Ana-${run}@Example.test"}],"save":"signups"},
+    {"require":["$signups.ok","atLeast",1],"because":"a normal sign-up should work"},
+    {"expect":["$signups.distinct.account","equals",1],"because":"the same address created two accounts"}
+  ]
+}

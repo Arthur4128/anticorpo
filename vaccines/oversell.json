@@ -1,0 +1,19 @@
+{
+  "id": "oversell",
+  "title": "The last unit is sold more than once",
+  "story": "One unit left, several buyers at the same moment. Each one reads \"1 in stock\" before anyone writes \"0\".",
+  "cwe": [
+    "CWE-362",
+    "CWE-367"
+  ],
+  "rounds": 5,
+  "fix": "Decrease stock in one atomic statement that also checks it (UPDATE ... SET stock = stock - 1 WHERE stock >= 1), and look at how many rows changed.",
+  "steps": [
+    {"do":"product.create","with":{"price":10,"stock":1},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":1},"times":8,"parallel":true,"save":"buyers"},
+    {"require":["$buyers.ok","atLeast",1],"because":"at least one buyer should get the unit"},
+    {"expect":["$buyers.ok","equals",1],"because":"more buyers than units got an order"},
+    {"do":"product.read","with":{"product":"$product.product"},"save":"after"},
+    {"expect":["$after.stock","atLeast",0],"because":"stock went below zero"}
+  ]
+}

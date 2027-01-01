@@ -1,0 +1,24 @@
+{
+  "target": "http://127.0.0.1:4101",
+  "confirmed": true,
+  "headers": {},
+  "roles": {
+    "product.create": {"method":"POST","path":"/products","body":{"price":"{price}","stock":"{stock}"},"returns":{"product":"$.id"}},
+    "product.read": {"method":"GET","path":"/products/{product}","returns":{"stock":"$.stock"}},
+    "order.create": {"method":"POST","path":"/orders","body":{"productId":"{product}","quantity":"{quantity}"},"returns":{"order":"$.id","total":"$.total"}},
+    "order.read": {"method":"GET","path":"/orders/{order}","returns":{"status":"$.status"}},
+    "order.cancel": {"method":"POST","path":"/orders/{order}/cancel"},
+    "payment.create": {"method":"POST","path":"/orders/{order}/payments","headers":{"Idempotency-Key":"{key}"},"body":{"amount":"{amount}"},"returns":{"payment":"$.id"}},
+    "payment.count": {"method":"GET","path":"/orders/{order}/payments","returns":{"count":"$.items.length"}},
+    "payment.refund": {"method":"POST","path":"/payments/{payment}/refunds","body":{"amount":"{amount}"}},
+    "payment.read": {"method":"GET","path":"/payments/{payment}","returns":{"refunded":"$.refunded"}},
+    "event.paid": {"method":"POST","path":"/webhooks/payments","body":{"id":"{event}","type":"paid","orderId":"{order}","occurredAt":"{at}"}},
+    "event.pending": {"method":"POST","path":"/webhooks/payments","body":{"id":"{event}","type":"pending","orderId":"{order}","occurredAt":"{at}"}},
+    "account.create": {"method":"POST","path":"/accounts","body":{"email":"{email}"},"returns":{"account":"$.id"}},
+    "wallet.read": {"method":"GET","path":"/accounts/{account}","returns":{"balance":"$.balance"}},
+    "wallet.deposit": {"method":"POST","path":"/webhooks/deposits","body":{"id":"{event}","accountId":"{account}","amount":"{amount}"}},
+    "wallet.transfer": {"method":"POST","path":"/transfers","body":{"from":"{from}","to":"{to}","amount":"{amount}"}},
+    "coupon.create": {"method":"POST","path":"/coupons","body":{"uses":"{uses}"},"returns":{"coupon":"$.id"}},
+    "coupon.redeem": {"method":"POST","path":"/coupons/{coupon}/redeem","body":{"account":"{account}"}}
+  }
+}

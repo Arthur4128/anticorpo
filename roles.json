@@ -1,0 +1,19 @@
+{
+  "product.create": { "means": "Create something that can be bought", "args": { "price": "unit price, decimal number", "stock": "units available" }, "returns": { "product": "its id" } },
+  "product.read": { "means": "Read one product", "args": { "product": "id" }, "returns": { "stock": "units available now" } },
+  "order.create": { "means": "Order some units of one product", "args": { "product": "id", "quantity": "how many" }, "returns": { "order": "its id", "total": "amount to pay, decimal" } },
+  "order.read": { "means": "Read one order", "args": { "order": "id" }, "returns": { "status": "its status, whatever words the app uses" } },
+  "order.cancel": { "means": "Cancel an order and give the units back", "args": { "order": "id" }, "returns": {} },
+  "payment.create": { "means": "Charge an order", "args": { "order": "id", "amount": "decimal", "key": "idempotency key, the same one on a retry" }, "returns": { "payment": "its id" } },
+  "payment.count": { "means": "Count the charges made for one order", "args": { "order": "id" }, "returns": { "count": "number of charges" } },
+  "payment.refund": { "means": "Refund a charge", "args": { "payment": "id", "amount": "decimal" }, "returns": {} },
+  "payment.read": { "means": "Read one charge", "args": { "payment": "id" }, "returns": { "refunded": "total already refunded, decimal" } },
+  "event.paid": { "means": "Receive the provider's notice that an order was paid", "args": { "event": "event id", "order": "id", "at": "when it happened, ISO 8601" }, "returns": {} },
+  "event.pending": { "means": "Receive the provider's notice that an order is still pending", "args": { "event": "event id", "order": "id", "at": "when it happened, ISO 8601" }, "returns": {} },
+  "account.create": { "means": "Sign up with an email", "args": { "email": "address" }, "returns": { "account": "its id" } },
+  "wallet.read": { "means": "Read the balance of an account", "args": { "account": "id" }, "returns": { "balance": "decimal" } },
+  "wallet.deposit": { "means": "Receive the notice that money arrived for an account", "args": { "event": "event id", "account": "id", "amount": "decimal" }, "returns": {} },
+  "wallet.transfer": { "means": "Move money between two accounts", "args": { "from": "account id", "to": "account id", "amount": "decimal" }, "returns": {} },
+  "coupon.create": { "means": "Create a coupon", "args": { "uses": "how many times it can be used in total" }, "returns": { "coupon": "its id or code" } },
+  "coupon.redeem": { "means": "Use a coupon", "args": { "coupon": "id or code", "account": "who is using it" }, "returns": {} }
+}

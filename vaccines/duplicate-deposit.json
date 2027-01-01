@@ -1,0 +1,20 @@
+{
+  "id": "duplicate-deposit",
+  "title": "The same deposit notice is credited twice",
+  "story": "Providers deliver notices at least once, so the same one can arrive again. The app adds the money each time.",
+  "cwe": [
+    "CWE-837"
+  ],
+  "fix": "Save the event id under a unique constraint in the same transaction that changes the balance.",
+  "steps": [
+    {"do":"account.create","with":{"email":"ana-${run}@example.test"},"save":"ana"},
+    {"do":"wallet.read","with":{"account":"$ana.account"},"save":"start"},
+    {"require":["$start.balance","equals",0],"because":"a new account should start empty"},
+    {"do":"wallet.deposit","with":{"event":"evt-${run}","account":"$ana.account","amount":50},"save":"first"},
+    {"do":"wallet.read","with":{"account":"$ana.account"},"save":"before"},
+    {"require":["$before.balance","equals",50],"because":"one deposit should be credited"},
+    {"do":"wallet.deposit","with":{"event":"evt-${run}","account":"$ana.account","amount":50},"mayFail":true,"save":"again"},
+    {"do":"wallet.read","with":{"account":"$ana.account"},"save":"after"},
+    {"expect":["$after.balance","equals",50],"because":"the repeated notice changed the balance"}
+  ]
+}

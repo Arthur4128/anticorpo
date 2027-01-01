@@ -1,0 +1,13 @@
+{
+  "name": "anticorpo",
+  "version": "0.1.0",
+  "description": "One project catches a bug, every project can become immune. Portable bug tests that run against any app, in any language.",
+  "type": "module",
+  "private": true,
+  "bin": { "anticorpo": "bin/anticorpo.js" },
+  "files": ["bin", "src", "vaccines", "lab", "roles.json"],
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.js", "verify": "node bin/anticorpo.js verify" },
+  "repository": { "type": "git", "url": "git+https://github.com/Arthur4128/anticorpo.git" },
+  "license": "MIT"
+}

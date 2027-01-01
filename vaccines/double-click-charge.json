@@ -1,0 +1,20 @@
+{
+  "id": "double-click-charge",
+  "title": "A double click charges the customer twice",
+  "story": "Two identical requests arrive together. Both look for an earlier charge, neither finds one, both charge.",
+  "cwe": [
+    "CWE-362",
+    "CWE-837"
+  ],
+  "rounds": 5,
+  "fix": "Let the database decide: a unique constraint on the key or the order, or a lock held from the check to the write.",
+  "steps": [
+    {"do":"product.create","with":{"price":10,"stock":5},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":1},"save":"order"},
+    {"do":"payment.create","with":{"order":"$order.order","amount":"$order.total","key":"key-${run}"},"times":6,"parallel":true,"save":"clicks"},
+    {"require":["$clicks.ok","atLeast",1],"because":"at least one charge should work"},
+    {"do":"payment.count","with":{"order":"$order.order"},"save":"after"},
+    {"require":["$after.count","atLeast",1],"because":"the charge should be counted"},
+    {"expect":["$after.count","equals",1],"because":"simultaneous requests created more than one charge"}
+  ]
+}

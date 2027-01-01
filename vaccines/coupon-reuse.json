@@ -1,0 +1,18 @@
+{
+  "id": "coupon-reuse",
+  "title": "A single-use coupon is used several times",
+  "story": "The coupon is valid once. Requests sent together all see it as unused.",
+  "cwe": [
+    "CWE-362",
+    "CWE-837"
+  ],
+  "rounds": 5,
+  "fix": "Count the use in one atomic statement that also checks the limit, or insert the use under a unique constraint.",
+  "steps": [
+    {"do":"account.create","with":{"email":"ana-${run}@example.test"},"save":"ana"},
+    {"do":"coupon.create","with":{"uses":1},"save":"coupon"},
+    {"do":"coupon.redeem","with":{"coupon":"$coupon.coupon","account":"$ana.account"},"times":6,"parallel":true,"save":"uses"},
+    {"require":["$uses.ok","atLeast",1],"because":"the coupon should work once"},
+    {"expect":["$uses.ok","equals",1],"because":"a single-use coupon worked more than once"}
+  ]
+}

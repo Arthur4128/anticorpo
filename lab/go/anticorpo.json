@@ -1,0 +1,24 @@
+{
+  "target": "http://127.0.0.1:4103",
+  "confirmed": true,
+  "headers": {},
+  "roles": {
+    "product.create": {"method":"POST","path":"/rpc","body":{"method":"addProduct","params":{"price":"{price|string}","stock":"{stock}"}},"okWhen":{"$.ok":true},"returns":{"product":"$.result.ref"}},
+    "product.read": {"method":"POST","path":"/rpc","body":{"method":"getProduct","params":{"ref":"{product}"}},"okWhen":{"$.ok":true},"returns":{"stock":"$.result.available"}},
+    "order.create": {"method":"POST","path":"/rpc","body":{"method":"placeOrder","params":{"product":"{product}","units":"{quantity}"}},"okWhen":{"$.ok":true},"returns":{"order":"$.result.ref","total":"$.result.total"}},
+    "order.read": {"method":"POST","path":"/rpc","body":{"method":"getOrder","params":{"ref":"{order}"}},"okWhen":{"$.ok":true},"returns":{"status":"$.result.stage"}},
+    "order.cancel": {"method":"POST","path":"/rpc","body":{"method":"cancelOrder","params":{"ref":"{order}"}},"okWhen":{"$.ok":true}},
+    "payment.create": {"method":"POST","path":"/rpc","body":{"method":"charge","params":{"order":"{order}","amount":"{amount|string}","key":"{key}"}},"okWhen":{"$.ok":true},"returns":{"payment":"$.result.ref"}},
+    "payment.count": {"method":"POST","path":"/rpc","body":{"method":"getOrder","params":{"ref":"{order}"}},"okWhen":{"$.ok":true},"returns":{"count":"$.result.chargeCount"}},
+    "payment.refund": {"method":"POST","path":"/rpc","body":{"method":"refund","params":{"ref":"{payment}","amount":"{amount|string}"}},"okWhen":{"$.ok":true}},
+    "payment.read": {"method":"POST","path":"/rpc","body":{"method":"getCharge","params":{"ref":"{payment}"}},"okWhen":{"$.ok":true},"returns":{"refunded":"$.result.givenBack"}},
+    "event.paid": {"method":"POST","path":"/rpc","body":{"method":"orderNotice","params":{"event":"{event}","order":"{order}","at":"{at}","stage":2}},"okWhen":{"$.ok":true}},
+    "event.pending": {"method":"POST","path":"/rpc","body":{"method":"orderNotice","params":{"event":"{event}","order":"{order}","at":"{at}","stage":1}},"okWhen":{"$.ok":true}},
+    "account.create": {"method":"POST","path":"/rpc","body":{"method":"signUp","params":{"email":"{email}"}},"okWhen":{"$.ok":true},"returns":{"account":"$.result.ref"}},
+    "wallet.read": {"method":"POST","path":"/rpc","body":{"method":"getAccount","params":{"ref":"{account}"}},"okWhen":{"$.ok":true},"returns":{"balance":"$.result.balance"}},
+    "wallet.deposit": {"method":"POST","path":"/rpc","body":{"method":"depositNotice","params":{"event":"{event}","account":"{account}","amount":"{amount|string}"}},"okWhen":{"$.ok":true}},
+    "wallet.transfer": {"method":"POST","path":"/rpc","body":{"method":"transfer","params":{"from":"{from}","to":"{to}","amount":"{amount|string}"}},"okWhen":{"$.ok":true}},
+    "coupon.create": {"method":"POST","path":"/rpc","body":{"method":"addCoupon","params":{"uses":"{uses}"}},"okWhen":{"$.ok":true},"returns":{"coupon":"$.result.ref"}},
+    "coupon.redeem": {"method":"POST","path":"/rpc","body":{"method":"useCoupon","params":{"ref":"{coupon}","account":"{account}"}},"okWhen":{"$.ok":true}}
+  }
+}

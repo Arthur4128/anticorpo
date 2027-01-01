@@ -1,0 +1,21 @@
+{
+  "id": "overdraw",
+  "title": "Simultaneous transfers spend the same money twice",
+  "story": "The balance covers one transfer. Several are sent together and each one sees the full balance.",
+  "cwe": [
+    "CWE-362",
+    "CWE-367"
+  ],
+  "rounds": 5,
+  "fix": "Debit in one atomic statement that also checks the balance, or lock the account row for the whole transfer.",
+  "steps": [
+    {"do":"account.create","with":{"email":"ana-${run}@example.test"},"save":"ana"},
+    {"do":"account.create","with":{"email":"bob-${run}@example.test"},"save":"bob"},
+    {"do":"wallet.deposit","with":{"event":"evt-${run}","account":"$ana.account","amount":100},"save":"deposit"},
+    {"do":"wallet.transfer","with":{"from":"$ana.account","to":"$bob.account","amount":100},"times":6,"parallel":true,"save":"sent"},
+    {"require":["$sent.ok","atLeast",1],"because":"one transfer should work"},
+    {"expect":["$sent.ok","equals",1],"because":"more money left than the account had"},
+    {"do":"wallet.read","with":{"account":"$ana.account"},"save":"after"},
+    {"expect":["$after.balance","atLeast",0],"because":"the balance went below zero"}
+  ]
+}

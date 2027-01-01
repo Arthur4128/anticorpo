@@ -1,0 +1,20 @@
+{
+  "id": "double-cancel",
+  "title": "Cancelling twice returns the stock twice",
+  "story": "The customer clicks cancel again, or the job runs twice. The shop now believes it has units that do not exist.",
+  "cwe": [
+    "CWE-837",
+    "CWE-841"
+  ],
+  "fix": "Return stock only when the status really changes to cancelled, in the same transaction.",
+  "steps": [
+    {"do":"product.create","with":{"price":10,"stock":5},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":2},"save":"order"},
+    {"do":"order.cancel","with":{"order":"$order.order"},"save":"first"},
+    {"do":"product.read","with":{"product":"$product.product"},"save":"before"},
+    {"require":["$before.stock","equals",5],"because":"the first cancel should return the units"},
+    {"do":"order.cancel","with":{"order":"$order.order"},"mayFail":true,"save":"again"},
+    {"do":"product.read","with":{"product":"$product.product"},"save":"after"},
+    {"expect":["$after.stock","equals",5],"because":"the second cancel changed the stock"}
+  ]
+}

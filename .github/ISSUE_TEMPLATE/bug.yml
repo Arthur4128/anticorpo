@@ -1,0 +1,23 @@
+name: A bug others could catch
+description: Tell the story of a bug from your project. No code needed.
+labels: [vaccine idea]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened?
+      description: What people did, in order, and what went wrong. Leave out names and customer data.
+    validations: { required: true }
+  - type: textarea
+    id: right
+    attributes:
+      label: What should have happened?
+    validations: { required: true }
+  - type: textarea
+    id: fix
+    attributes:
+      label: How was it fixed?
+  - type: input
+    id: link
+    attributes:
+      label: Public link, if there is one

@@ -1,0 +1,20 @@
+{
+  "id": "late-event",
+  "title": "An old notice undoes a newer one",
+  "story": "\"Paid\" arrives first and \"pending\", which happened earlier, arrives after. The app trusts the order of arrival and the paid order goes back to pending.",
+  "cwe": [
+    "CWE-841"
+  ],
+  "fix": "Compare when the events happened, or only allow status changes that make sense, and ignore the rest.",
+  "steps": [
+    {"do":"product.create","with":{"price":10,"stock":5},"save":"product"},
+    {"do":"order.create","with":{"product":"$product.product","quantity":1},"save":"order"},
+    {"do":"order.read","with":{"order":"$order.order"},"save":"start"},
+    {"do":"event.paid","with":{"event":"evt-b-${run}","order":"$order.order","at":"2026-01-01T12:05:00Z"},"save":"paid"},
+    {"do":"order.read","with":{"order":"$order.order"},"save":"before"},
+    {"require":["$before.status","differs","$start.status"],"because":"the paid notice should change the order"},
+    {"do":"event.pending","with":{"event":"evt-a-${run}","order":"$order.order","at":"2026-01-01T12:00:00Z"},"mayFail":true,"save":"late"},
+    {"do":"order.read","with":{"order":"$order.order"},"save":"after"},
+    {"expect":["$after.status","equals","$before.status"],"because":"an older notice changed a paid order"}
+  ]
+}
