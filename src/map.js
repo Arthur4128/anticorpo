@@ -9,6 +9,8 @@ const FILTERS = {
 const OUT_FILTERS = {
   from_cents: (v) => Number(v) / 100,
   number: (v) => Number(v),
+  abs: (v) => Math.abs(Number(v)),
+  sum: (v) => (Array.isArray(v) ? v.reduce((t, x) => t + Math.round(Number(x) * 100), 0) / 100 : NaN),
 };
 const SLOT = /\{([a-z_]+)(?:\|([a-z_]+))?\}/g;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -32,15 +34,22 @@ export function fill(template, args) {
 export const fillPath = (path, args) =>
   path.replace(SLOT, (_, name, f) => encodeURIComponent(f ? FILTERS[f](args[name]) : args[name]));
 
-/** Read "$.items.0.id" or "$.items.length", with an optional "|from_cents". */
-export function pick(data, expr) {
-  const [path, filter] = expr.split('|');
-  let x = data;
-  for (const part of path.split('.').slice(1)) {
-    if (x === null || typeof x !== 'object' || !Object.hasOwn(x, part)) return undefined;
-    x = x[part];
+function follow(x, parts) {
+  if (!parts.length) return x;
+  const [part, ...rest] = parts;
+  if (part === '*') {
+    if (!Array.isArray(x)) return undefined;
+    const all = x.map((y) => follow(y, rest));
+    return all.includes(undefined) ? undefined : all;
   }
-  return filter && x !== undefined && x !== null ? OUT_FILTERS[filter](x) : x;
+  return x !== null && typeof x === 'object' && Object.hasOwn(x, part) ? follow(x[part], rest) : undefined;
+}
+
+/** Read "$.items.0.id", "$.items.length" or "$.refunds.*.total|sum|abs". */
+export function pick(data, expr) {
+  const [path, ...filters] = expr.split('|');
+  const x = follow(data, path.split('.').slice(1));
+  return x === undefined || x === null ? x : filters.reduce((v, f) => OUT_FILTERS[f](v), x);
 }
 
 export function fillEnv(headers = {}) {
@@ -68,27 +77,36 @@ export function mapProblems(map) {
   for (const [name, m] of Object.entries(map.roles)) {
     const role = roles[name];
     if (!role) { problems.push(`unknown role "${name}"`); continue; }
-    if (!METHODS.includes(m.method)) problems.push(`${name}: method must be one of ${METHODS.join(', ')}`);
-    if (typeof m.path !== 'string' || !m.path.startsWith('/') || /^\/[\/\\]/.test(m.path)) problems.push(`${name}: path must start with a single /`);
-    if (m.body && m.form) problems.push(`${name}: use "body" or "form", not both`);
-    if (m.method === 'GET' && (m.body || m.form)) problems.push(`${name}: GET cannot have a body`);
-    const used = new Set();
-    walk([m.path ?? '', m.body ?? null, m.form ?? null, m.headers ?? null], (s) => {
-      for (const [, arg, f] of s.matchAll(SLOT)) {
-        used.add(arg);
-        if (!role.args[arg]) problems.push(`${name}: there is no {${arg}}. Available: ${Object.keys(role.args).join(', ')}`);
-        if (f && !FILTERS[f]) problems.push(`${name}: unknown filter "${f}". Available: ${Object.keys(FILTERS).join(', ')}`);
+    const used = new Set(), known = new Set(Object.keys(role.args));
+    if (m.before !== undefined && !Array.isArray(m.before)) { problems.push(`${name}: "before" must be a list of requests`); continue; }
+    for (const q of [...(m.before ?? []), m]) {
+      if (!METHODS.includes(q.method)) problems.push(`${name}: method must be one of ${METHODS.join(', ')}`);
+      if (typeof q.path !== 'string' || !q.path.startsWith('/') || /^\/[\/\\]/.test(q.path)) problems.push(`${name}: path must start with a single /`);
+      if (q.body && q.form) problems.push(`${name}: use "body" or "form", not both`);
+      if (q.method === 'GET' && (q.body || q.form)) problems.push(`${name}: GET cannot have a body`);
+      walk([q.path ?? '', q.body ?? null, q.form ?? null, q.headers ?? null], (s) => {
+        for (const [, arg, f] of s.matchAll(SLOT)) {
+          used.add(arg);
+          if (!known.has(arg)) problems.push(`${name}: there is no {${arg}}. Available: ${[...known].join(', ')}`);
+          if (f && !FILTERS[f]) problems.push(`${name}: unknown filter "${f}". Available: ${Object.keys(FILTERS).join(', ')}`);
+        }
+        return s;
+      });
+      if (q === m) continue;
+      for (const [k, e] of Object.entries(q.save ?? {})) {
+        if (!/^[a-z_]+$/.test(k) || known.has(k)) problems.push(`${name}: "${k}" cannot be saved. Use a new name with lowercase letters`);
+        if (!/^(\$|header\.)/.test(e)) problems.push(`${name}: save "${k}" from "$.field" or "header.name"`);
+        known.add(k);
       }
-      return s;
-    });
+    }
     for (const arg of Object.keys(role.args)) if (!used.has(arg)) warnings.push(`${name} does not send {${arg}} (${role.args[arg]})`);
     for (const r of Object.keys(role.returns)) {
       const e = m.returns?.[r];
       if (typeof e !== 'string' || !e.startsWith('$')) problems.push(`${name}: say where to find "${r}", for example "$.${r}"`);
     }
-    for (const e of Object.values(m.returns ?? {})) {
-      const f = String(e).split('|')[1];
-      if (f && !OUT_FILTERS[f]) problems.push(`${name}: unknown filter "${f}". Available: ${Object.keys(OUT_FILTERS).join(', ')}`);
+    const outs = [m.returns, ...(m.before ?? []).map((q) => q.save)].flatMap((o) => Object.values(o ?? {}));
+    for (const f of outs.flatMap((e) => String(e).split('|').slice(1))) {
+      if (!OUT_FILTERS[f]) problems.push(`${name}: unknown filter "${f}". Available: ${Object.keys(OUT_FILTERS).join(', ')}`);
     }
   }
   return { problems, warnings };

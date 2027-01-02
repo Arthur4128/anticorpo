@@ -16,12 +16,16 @@ Rules
    such as "Idempotency-Key": "{key}". Filters: {price|cents},
    {at|unix}, {quantity|string}, {quantity|number}.
 4. "returns" says where each value is in the JSON answer: "$.data.id", "$.items.length",
-   "$.total_cents|from_cents".
+   "$.total_cents|from_cents", "$.refunds.*.amount|sum".
 5. If the app answers HTTP 200 even for errors, add "okWhen": {"$.success": true}.
-6. Put login headers in "headers" using variables, such as
+6. If a role takes several requests, such as opening a cart and then paying, list the
+   first ones in "before". Each can "save" values for the next ones to use as slots:
+   "before": [{ "method": "POST", "path": "/carts", "save": { "cart": "$.id" } }].
+   "header.x-token" saves an answer header.
+7. Put login headers in "headers" using variables, such as
    "Bearer \${env.TEST_TOKEN}". Never write a real secret in the file.
-7. Keep "confirmed": false. A person changes it after reading the file.
-8. At the end, list the roles you left out and anything you were not sure about.
+8. Keep "confirmed": false. A person changes it after reading the file.
+9. At the end, list the roles you left out and anything you were not sure about.
 
 Shape
 {

@@ -1,0 +1,89 @@
+{
+  "target": "http://127.0.0.1:9400",
+  "confirmed": false,
+  "timeout": 60000,
+  "headers": {
+    "Authorization": "${env.WOO_AUTH}"
+  },
+  "roles": {
+    "product.create": {
+      "method": "POST",
+      "path": "/wp-json/wc/v3/products",
+      "body": {
+        "name": "Test",
+        "regular_price": "{price|string}",
+        "manage_stock": true,
+        "stock_quantity": "{stock}"
+      },
+      "returns": {
+        "product": "$.id"
+      }
+    },
+    "product.read": {
+      "method": "GET",
+      "path": "/wp-json/wc/v3/products/{product}",
+      "returns": {
+        "stock": "$.stock_quantity"
+      }
+    },
+    "order.create": {
+      "method": "POST",
+      "path": "/wp-json/wc/v3/orders",
+      "body": {
+        "set_paid": true,
+        "line_items": [
+          {
+            "product_id": "{product}",
+            "quantity": "{quantity}"
+          }
+        ]
+      },
+      "returns": {
+        "order": "$.id",
+        "total": "$.total"
+      }
+    },
+    "order.cancel": {
+      "method": "PUT",
+      "path": "/wp-json/wc/v3/orders/{order}",
+      "body": {
+        "status": "cancelled"
+      }
+    },
+    "payment.create": {
+      "method": "PUT",
+      "path": "/wp-json/wc/v3/orders/{order}",
+      "body": {
+        "set_paid": true
+      },
+      "returns": {
+        "payment": "$.id"
+      }
+    },
+    "payment.refund": {
+      "method": "POST",
+      "path": "/wp-json/wc/v3/orders/{payment}/refunds",
+      "body": {
+        "amount": "{amount|string}",
+        "api_refund": false
+      }
+    },
+    "payment.read": {
+      "method": "GET",
+      "path": "/wp-json/wc/v3/orders/{payment}",
+      "returns": {
+        "refunded": "$.refunds.*.total|sum|abs"
+      }
+    },
+    "account.create": {
+      "method": "POST",
+      "path": "/wp-json/wc/v3/customers",
+      "body": {
+        "email": "{email}"
+      },
+      "returns": {
+        "account": "$.id"
+      }
+    }
+  }
+}

@@ -10,8 +10,7 @@ const short = (x) => {
   return s === undefined ? '' : s.length > 120 ? `${s.slice(0, 120)}…` : s;
 };
 
-async function call(app, name, args, trace) {
-  const m = app.roles[name];
+async function request(app, name, m, args, trace) {
   const url = new URL(fillPath(m.path, args), app.origin);
   if (url.origin !== app.origin) throw new Inconclusive(`${name} points outside ${app.origin}`);
   const headers = { accept: 'application/json', ...app.headers, ...fill(m.headers ?? {}, args) };
@@ -36,6 +35,21 @@ async function call(app, name, args, trace) {
   entry.answer = short(data);
   let ok = res.status >= 200 && res.status < 300;
   for (const [path, want] of Object.entries(m.okWhen ?? {})) ok &&= pick(data, path) === want;
+  return { ok, res, data };
+}
+
+/** Play a role: the requests in "before", such as opening a cart, and then its own. */
+async function call(app, name, given, trace) {
+  const m = app.roles[name], args = { ...given };
+  for (const q of m.before ?? []) {
+    const { ok, res, data } = await request(app, name, q, args, trace);
+    if (!ok) return { ok: 0, status: res.status };
+    for (const [k, e] of Object.entries(q.save ?? {})) {
+      args[k] = e.startsWith('header.') ? res.headers.get(e.slice(7)) : pick(data, e);
+      if (args[k] === undefined || args[k] === null) throw new Inconclusive(`${name}: the answer of ${q.method} ${q.path} did not contain ${e}`);
+    }
+  }
+  const { ok, res, data } = await request(app, name, m, args, trace);
   const out = { ok: ok ? 1 : 0, status: res.status };
   if (ok) for (const [k, e] of Object.entries(m.returns ?? {})) out[k] = pick(data, e);
   return out;
@@ -117,7 +131,9 @@ export async function runVaccine(v, app) {
 }
 
 export async function runAll(vaccines, map, origin) {
-  const app = { origin, roles: map.roles, headers: fillEnv(map.headers), timeout: map.timeout };
+  const login = (q) => ({ ...q, headers: fillEnv(q.headers), ...(q.before && { before: q.before.map(login) }) });
+  const roles = Object.fromEntries(Object.entries(map.roles).map(([k, m]) => [k, login(m)]));
+  const app = { origin, roles, headers: fillEnv(map.headers), timeout: map.timeout };
   const out = [];
   for (const v of vaccines) out.push(await runVaccine(v, app));
   return out;

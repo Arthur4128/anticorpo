@@ -63,8 +63,8 @@ Confira com `anticorpo verify`. Cada vacina também testa antes o caminho normal
 
 - **Imune quer dizer "não achei", não "impossível".** Bugs de simultaneidade dependem de sorte. Essas vacinas repetem 5 rodadas e ainda podem deixar passar.
 - **O resultado depende da ligação.** Um papel ligado ao pedido errado dá resposta errada. Por isso uma pessoa confirma.
-- **Um só login para todos os pedidos.** Apps que exigem uma sessão por usuário ainda não funcionam.
-- **É novo.** Até agora foi provado só nos apps de exemplo deste repositório. Estas 12 são tipos conhecidos de bug, não cópias de incidentes específicos.
+- **Vários usuários, com limites.** Um papel pode abrir a própria sessão em vários pedidos, como um carrinho de visitante. Manter a mesma pessoa logada entre papéis diferentes ainda não funciona.
+- **É novo.** Fora dos apps de exemplo, foi testado em um app real, o [WooCommerce](examples/woocommerce/README.md) (em inglês). Estas 12 são tipos conhecidos de bug, não cópias de incidentes específicos.
 
 ## Teve um bug que outros podem pegar?
 

@@ -1,6 +1,6 @@
 {
   "name": "anticorpo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "One project catches a bug, every project can become immune. Portable bug tests that run against any app, in any language.",
   "type": "module",
   "private": true,

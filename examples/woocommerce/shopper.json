@@ -1,0 +1,98 @@
+{
+  "target": "http://127.0.0.1:9400",
+  "confirmed": false,
+  "timeout": 60000,
+  "headers": {},
+  "roles": {
+    "product.create": {
+      "method": "POST",
+      "path": "/wp-json/wc/v3/products",
+      "body": {
+        "name": "Test",
+        "regular_price": "{price|string}",
+        "manage_stock": true,
+        "stock_quantity": "{stock}"
+      },
+      "returns": {
+        "product": "$.id"
+      },
+      "headers": {
+        "Authorization": "${env.WOO_AUTH}"
+      }
+    },
+    "product.read": {
+      "method": "GET",
+      "path": "/wp-json/wc/v3/products/{product}",
+      "returns": {
+        "stock": "$.stock_quantity"
+      },
+      "headers": {
+        "Authorization": "${env.WOO_AUTH}"
+      }
+    },
+    "order.create": {
+      "before": [
+        {
+          "method": "GET",
+          "path": "/wp-json/wc/store/v1/cart",
+          "save": {
+            "cart": "header.cart-token"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/wp-json/wc/store/v1/cart/add-item",
+          "headers": {
+            "Cart-Token": "{cart}"
+          },
+          "body": {
+            "id": "{product}",
+            "quantity": "{quantity}"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/wp-json/wc/store/v1/checkout",
+          "headers": {
+            "Cart-Token": "{cart}"
+          },
+          "body": {
+            "billing_address": {
+              "first_name": "A",
+              "last_name": "B",
+              "address_1": "x",
+              "city": "NY",
+              "state": "NY",
+              "postcode": "10001",
+              "country": "US",
+              "email": "a@example.test",
+              "phone": "1"
+            },
+            "shipping_address": {
+              "first_name": "A",
+              "last_name": "B",
+              "address_1": "x",
+              "city": "NY",
+              "state": "NY",
+              "postcode": "10001",
+              "country": "US"
+            },
+            "payment_method": "bacs"
+          },
+          "save": {
+            "placed": "$.order_id"
+          }
+        }
+      ],
+      "method": "GET",
+      "path": "/wp-json/wc/v3/orders/{placed}",
+      "headers": {
+        "Authorization": "${env.WOO_AUTH}"
+      },
+      "returns": {
+        "order": "$.id",
+        "total": "$.total"
+      }
+    }
+  }
+}

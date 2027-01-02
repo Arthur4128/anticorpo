@@ -31,15 +31,15 @@ const paint = (n, s) => (color ? `\x1b[${n}m${s}\x1b[0m` : s);
 const LOOK = { immune: [32, 'IMMUNE  '], infected: [31, 'INFECTED'], inconclusive: [33, 'UNSURE  '], skipped: [90, 'SKIPPED '] };
 const split = (s) => s?.split(',').map((x) => x.trim()).filter(Boolean);
 
-/** Identical requests sent together become one line with a count. */
+/** The same request repeated in a row becomes one line with a count. */
 function traceLines(trace) {
-  const lines = new Map();
+  const lines = [];
   for (const t of trace) {
-    const ask = `${t.request}${t.body ? ` ${JSON.stringify(t.body)}` : ''} -> ${t.status}`;
-    const seen = lines.get(ask);
-    if (seen) seen.n++; else lines.set(ask, { n: 1, answer: t.answer });
+    const ask = `${t.request}${t.body ? ` ${JSON.stringify(t.body)}` : ''} -> ${t.status ?? t.error}`;
+    const last = lines.at(-1);
+    if (last?.ask === ask) last.n++; else lines.push({ ask, n: 1, answer: t.answer ?? '' });
   }
-  return [...lines].map(([ask, { n, answer }]) => (n > 1 ? `${n} times: ${ask}` : `${ask} ${answer}`));
+  return lines.map(({ ask, n, answer }) => (n > 1 ? `${n} times: ${ask}` : `${ask} ${answer}`));
 }
 
 function print(results, { trace = true } = {}) {

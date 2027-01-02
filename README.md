@@ -70,8 +70,8 @@ Run it yourself with `anticorpo verify`. Each vaccine also tries the normal path
 
 - **Immune means "not found", not "impossible".** Bugs of timing depend on luck, so those vaccines repeat 5 rounds, and can still miss.
 - **It is only as right as the link.** A role linked to the wrong request gives a wrong answer. That is why a person confirms it.
-- **One login for all requests.** Apps that need a different session for each user are not supported yet.
-- **It is new.** So far it was proved only on the sample apps in this repository. These 12 are well-known kinds of bug, not copies of specific incidents.
+- **Several users, with limits.** A role can open its own session in several requests, such as a guest cart. Keeping one person signed in across different roles is not supported yet.
+- **It is new.** Outside the sample apps, it was tested on one real app, [WooCommerce](examples/woocommerce/README.md). These 12 are well-known kinds of bug, not copies of specific incidents.
 
 ## Had a bug that others could catch?
 

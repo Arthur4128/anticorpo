@@ -26,6 +26,10 @@ const email = loadVaccines(['email-case']);
 test('every vaccine and every lab map is valid', () => {
   assert.equal(loadVaccines().length, 12);
   for (const n of labNames) assert.deepEqual(mapProblems(labMap(n)).problems, [], n);
+  for (const n of ['admin', 'shopper']) {
+    const map = JSON.parse(readFileSync(new URL(`../examples/woocommerce/${n}.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(mapProblems(map).problems, [], n);
+  }
 });
 
 test('a vaccine with a mistake is refused', () => {
@@ -101,7 +105,36 @@ test('login headers are sent and stay out of the result', async () => {
     assert.equal(got, 'Bearer very-secret');
     assert.equal(results[0].result, 'infected');
     assert.doesNotMatch(JSON.stringify(results), /very-secret/);
+    const inRole = { roles: { 'account.create': { ...accountMap.roles['account.create'], headers: { Authorization: 'Role ${env.ANTICORPO_TEST}' } } } };
+    await runAll(email, inRole, origin);
+    assert.equal(got, 'Role very-secret');
   });
+});
+
+test('a role can take several requests and carry values between them', async () => {
+  const seen = [];
+  await serve(async (req, res) => {
+    let text = ''; for await (const c of req) text += c;
+    seen.push([req.url, req.headers['x-cart'], text]);
+    if (req.url === '/cart') return send(res, 200, { deep: { n: 7 } }, { 'cart-token': 'tok' });
+    send(res, 201, { id: seen.length });
+  }, async (origin) => {
+    const map = { roles: { 'account.create': {
+      before: [{ method: 'POST', path: '/cart', save: { cart: 'header.cart-token', num: '$.deep.n' } }],
+      method: 'POST', path: '/done/{num}', headers: { 'X-Cart': '{cart}' }, body: { email: '{email}' }, returns: { account: '$.id' } } } };
+    assert.deepEqual(mapProblems(map), { problems: [], warnings: [] });
+    await runAll(email, map, origin);
+    assert.deepEqual(seen[1].slice(0, 2), ['/done/7', 'tok']);
+    map.roles['account.create'].before = [];
+    assert.match(mapProblems(map).problems.join(), /there is no \{num\}/);
+  });
+});
+
+test('lists can be added up', () => {
+  const data = { refunds: [{ total: '-10.10' }, { total: '-0.20' }], none: [] };
+  assert.equal(pick(data, '$.refunds.*.total|sum|abs'), 10.3);
+  assert.equal(pick(data, '$.none.*.total|sum'), 0);
+  assert.equal(pick(data, '$.refunds.*.other|sum'), undefined);
 });
 
 test('roles that are not in the map skip the vaccine', async () => {
